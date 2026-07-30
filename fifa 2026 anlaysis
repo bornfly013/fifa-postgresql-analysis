@@ -1,0 +1,215 @@
+CREATE TABLE players (
+    player_id INT PRIMARY KEY,
+    player_name TEXT,
+    player_age INT,
+    playing_role TEXT,
+    team_name TEXT
+);
+SELECT * FROM players;
+CREATE TABLE teams (
+    team_id INT PRIMARY KEY,
+    team_name TEXT UNIQUE,
+    manager );
+select * from teams;
+
+CREATE TABLE attack_stats (
+    player_name TEXT,
+    team_name TEXT,
+    match_no INT,
+    goals INT,
+    assists INT,
+    xg FLOAT,
+    bcm INT,
+    dribbles INT,
+    chances_created INT
+);
+select * from attack_stats
+
+CREATE TABLE defence_stats (
+    player_name TEXT,
+    team_name TEXT,
+    match_no INT,
+    tackles INT,
+    recoveries INT,
+    gk_saves INT
+);
+select * from defence_stats;
+
+CREATE TABLE goals (
+    goal_no INT,
+    scored_for TEXT,
+    scored_by TEXT,
+    Minutes INT,
+    half text,
+    assist_by TEXT,
+    goal_type TEXT,
+    scored_ag TEXT,
+    match_no INT
+);
+select * from goals;
+
+CREATE TABLE match_stats (
+    match_no INT,
+    team_name TEXT,
+    possession INT,
+    xg FLOAT,
+    shots INT,
+    on_target INT,
+    bcm INT,
+    yellow_cards INT,
+    red_cards INT,
+    fouls INT
+);
+select * from match_stats;
+
+CREATE TABLE matches (
+    match_no INT PRIMARY KEY,
+    match_type TEXT,
+    group_name TEXT,
+    home_team TEXT,
+    home_team_goals INT,
+    away_team_goals INT,
+    away_team TEXT,
+    winner TEXT,
+    potm TEXT,
+    stadium TEXT,
+    city TEXT,
+    referee TEXT,
+    result_in TEXT
+);
+select * from matches;
+CREATE TABLE venues (
+    stadium_id INT PRIMARY KEY,
+    stadium_name TEXT,
+    city TEXT,
+    country TEXT
+);
+select * from venues;
+
+DROP TABLE player_stats;
+
+CREATE TABLE player_stats (
+    player_name TEXT,
+    team_name TEXT,
+    position TEXT,
+    goals FLOAT,
+    assists FLOAT,
+    xg FLOAT,
+    bcm FLOAT,
+    dribbles FLOAT,
+    chances_created FLOAT,
+    tackles FLOAT,
+    recoveries FLOAT,
+    saves FLOAT
+);
+select * from player_stats;
+
+CREATE TABLE team_stats (
+    team_name TEXT,
+    matches FLOAT,
+    goals FLOAT,
+    avg_possession FLOAT,
+    xg FLOAT,
+    shots FLOAT,
+    on_target FLOAT,
+    bcm FLOAT,
+    yellow_cards FLOAT,
+    red_cards FLOAT,
+    fouls FLOAT
+);
+select * from team_stats;
+
+
+SELECT * FROM players;
+select * from teams;
+select * from attack_stats;
+select * from defence_stats;
+select * from goals;
+select * from match_stats;
+select * from matches;
+select * from venues;
+select * from player_stats;
+select * from team_stats;
+
+1-- WHO ARE THE TOP 10 GOAL SCORERS
+select player_name, sum(goals) as total_goals
+from player_stats
+group by player_name
+order by total_goals desc
+limit 10;
+
+2--TOP 5 PLAYERS WHO PERFORMED WELL FOR THEIR TEAMS
+select player_name,sum(goals+assists+chances_created) as contributions
+from player_stats
+group by player_name
+order by contributions desc               
+limit 5;
+
+3--WHICH TEAM IS MOST ATTACKING
+select team_name, avg_possession,shots,on_target
+from team_stats
+order by on_target desc
+limit 1;
+
+4--TOP 5 VENUES
+SELECT stadium,
+COUNT(*) AS total_matches
+FROM matches
+group by stadium
+ORDER BY total_matches DESC
+LIMIT 5;
+
+5--TOP 3 TEAMS BY WIN COUNT  
+select winner as team_name,
+count(*) as wins
+from matches
+where winner is not null
+and winner<> 'Draw'
+group by winner
+order by wins desc
+limit 3;
+
+6-- AVERAGE GOALS PER MATCH                      
+SELECT team_name,                      
+ROUND(AVG(on_target),0) AS avg_goals
+FROM match_stats                               
+GROUP BY team_name
+ORDER BY avg_goals DESC;
+
+7--TEAM WITH MOST YELLOW,RED CARDS AND FOULS
+SELECT  team_name,
+SUM(yellow_cards) AS total_yellow_cards,
+SUM(red_cards) AS total_red_cards,
+SUM(fouls) AS total_fouls
+FROM match_stats
+GROUP BY team_name
+ORDER BY 
+total_red_cards DESC,
+total_yellow_cards DESC,
+total_fouls DESC
+LIMIT 1;
+
+8--TOTAL GOALS SCORED IN TOURNAMENT
+SELECT SUM(home_team_goals + away_team_goals) AS total_goals
+FROM matches;
+
+9--WHICH PLAYERS PERFORMED CONSISTENTLY 
+SELECT 
+player_name,
+COUNT(DISTINCT match_no) AS matches_scored
+FROM attack_stats
+WHERE goals > 0
+GROUP BY player_name
+HAVING COUNT(DISTINCT match_no) >= 3
+ORDER BY matches_scored DESC;
+
+10-- TOP 5 MATCHES WITH HIGHEST INTENSITY
+SELECT 
+m.match_no,
+(m.home_team_goals + m.away_team_goals) AS total_goals,
+ SUM(ms.fouls + ms.yellow_cards + ms.red_cards) AS intensity
+FROM matches m
+JOIN match_stats ms ON m.match_no = ms.match_no
+GROUP BY m.match_no, total_goals
+ORDER BY intensity DESC
+LIMIT 5;
